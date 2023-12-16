@@ -7,7 +7,13 @@ from common.data import DataEntity, DataLabel, DataSource, DateRange
 from scraping.scraper import ScrapeConfig, Scraper, ValidationResult
 from scraping.apify import ActorRunError, ActorRunner, RunConfig
 from scraping.reddit.model import RedditContent, RedditDataType
-from scraping.reddit.utils import is_valid_reddit_url
+from scraping.reddit.utils import (
+    is_valid_reddit_url,
+    validate_reddit_content,
+    get_time_input,
+    get_sort_input,
+    normalize_label,
+)
 import datetime as dt
 
 
@@ -97,12 +103,12 @@ class RedditLiteScraper(Scraper):
 
             # We found the Reddit content. Validate it.
             actual_content = items[0]
-            results.append(self._validate_reddit_content(actual_content, entity))
+            results.append(validate_reddit_content(actual_content, entity))
 
         return results
 
     async def scrape(self, scrape_config: ScrapeConfig) -> List[DataEntity]:
-        """Scrapes a batch of Tweets according to the scrape config."""
+        """Scrapes a batch of reddit posts/comments according to the scrape config."""
 
         assert (
             not scrape_config.labels or len(scrape_config.labels) <= 1
@@ -112,8 +118,8 @@ class RedditLiteScraper(Scraper):
         max_items = scrape_config.entity_limit or 100
         run_input = {
             **RedditLiteScraper.BASE_RUN_INPUT,
-            "time": self._get_time_input(scrape_config.date_range.end),
-            "sort": self._get_sort_input(scrape_config.date_range.end),
+            "time": get_time_input(scrape_config.date_range.end),
+            "sort": get_sort_input(scrape_config.date_range.end),
             "maxItems": max_items,
             "maxPostCount": max_items,
             "maxComments": max_items,
@@ -121,7 +127,7 @@ class RedditLiteScraper(Scraper):
 
         if scrape_config.labels:
             run_input["searches"] = [
-                f"subreddit:{self._normalize_label(scrape_config.labels[0])}"
+                f"subreddit:{normalize_label(scrape_config.labels[0])}"
             ]
         else:
             # No label provided. Search all
@@ -163,37 +169,6 @@ class RedditLiteScraper(Scraper):
 
         return [RedditContent.to_data_entity(content) for content in contents]
 
-    def _get_time_input(self, datetime: dt.datetime) -> str:
-        """Returns the value of the 'time' key for a run input based on the targetted scrape time"""
-        now = dt.datetime.now(tz=dt.timezone.utc)
-        # For scraping requests that are almost in the past hour, look in the past 1 hour.
-        if now - datetime < dt.timedelta(minutes=90):
-            return "hour"
-        if now - datetime < dt.timedelta(days=1):
-            return "day"
-        if now - datetime < dt.timedelta(days=7):
-            return "week"
-        if now - datetime < dt.timedelta(days=30):
-            return "month"
-        return "year"
-
-    def _get_sort_input(self, datetime: dt.datetime) -> str:
-        """Returns the sort to use for a scrape query based on the targeted timestamp."""
-        # We are unable to scrape reddit with any date filters.
-        # So instead, we'll use the "sort" field to help increase the chances that we get some data
-        # from our targetted time window.
-        now = dt.datetime.now(tz=dt.timezone.utc)
-        if now - datetime < dt.timedelta(minutes=90):
-            return "new"
-
-        # For all other time-windows, we randomly pick one of the sort options. This in combination
-        # with the chosen "time" input, should help get us data spread over time.
-        return random.choice(["top", "hot", "relevance", "comments", "new"])
-
-    def _normalize_label(self, label: DataLabel) -> str:
-        """Returns the datalabel value without the 'r/' prefix."""
-        return label.value.removeprefix("r/")
-
     def _best_effort_parse_dataset(self, dataset: List[dict]) -> List[RedditContent]:
         """Performs a best effort parsing of Apify dataset into List[RedditContent]
 
@@ -230,52 +205,6 @@ class RedditLiteScraper(Scraper):
             ), "Someone forgot to update this code after adding a RedditDataType..."
 
         return run_input
-
-    def _validate_reddit_content(
-        self, actual_content: RedditContent, entity_to_validate: DataEntity
-    ) -> ValidationResult:
-        """Verifies the RedditContent is valid by the definition provided by entity."""
-        content_to_validate = None
-        try:
-            content_to_validate = RedditContent.from_data_entity(entity_to_validate)
-        except Exception:
-            bt.logging.error(
-                f"Failed to decode RedditContent from data entity bytes: {traceback.format_exc()}"
-            )
-            return ValidationResult(
-                is_valid=False, reason="Failed to decode data entity"
-            )
-
-        if actual_content != content_to_validate:
-            bt.logging.trace(
-                f"RedditContent does not match: {actual_content} != {content_to_validate}"
-            )
-            return ValidationResult(is_valid=False, reason="Content does not match")
-
-        # Wahey! The content is valid.
-        # One final check. Does the Reddit content match the data entity information?
-        try:
-            actual_entity = RedditContent.to_data_entity(actual_content)
-            if not DataEntity.are_non_content_fields_equal(
-                actual_entity, entity_to_validate
-            ):
-                return ValidationResult(
-                    is_valid=False,
-                    reason="The DataEntity fields are incorrect based on the Reddit content",
-                )
-        except Exception:
-            # This shouldn't really happen, but let's safeguard against it anyway to avoid us somehow accepting
-            # corrupted or malformed data.
-            bt.logging.error(
-                f"Failed to convert RedditContent to DataEntity: {traceback.format_exc()}"
-            )
-            return ValidationResult(
-                is_valid=False,
-                reason="Failed to convert RedditContent to DataEntity",
-            )
-
-        # At last, all checks have passed. The DataEntity is indeed valid. Nice work!
-        return ValidationResult(is_valid=True, reason="Good job, you honest miner!")
 
 
 async def test_scrape():
@@ -326,7 +255,7 @@ async def test_validate():
             datetime=dt.datetime(2023, 12, 5, 15, 59, 13, tzinfo=dt.timezone.utc),
             source=DataSource.REDDIT,
             label=DataLabel(value="r/bittensor_"),
-            content=b'{"id": "t3_18bf67l", "url": "https://www.reddit.com/r/bittensor_/comments/18bf67l/how_do_you_add_tao_to_metamask/", "username": "KOOLBREEZE144", "communityName": "r/bittensor_", "body": "Hey all!!\\n\\nHow do we add TAO to MetaMask? Online gives me these network configurations and still doesn\\u2019t work? \\n\\nHow are you all storing TAO? I wanna purchase on MEXC, but holding off until I can store it!  \\ud83d\\ude11 \\n\\nThanks in advance!!!\\n\\n=====\\n\\nhere is a manual way.\\nNetwork Name\\nTao Network\\n\\nRPC URL\\nhttp://rpc.testnet.tao.network\\n\\nChain ID\\n558\\n\\nCurrency Symbol\\nTAO", "createdAt": "2023-12-05T15:59:13+00:00", "dataType": "post", "title": "How do you add TAO to MetaMask?", "parent_id": null}',
+            content=b'{"id": "t3_18bf67l", "url": "https://www.reddit.com/r/bittensor_/comments/18bf67l/how_do_you_add_tao_to_metamask/", "username": "KOOLBREEZE144", "communityName": "r/bittensor_", "body": "Hey all!!\\n\\nHow do we add TAO to MetaMask? Online gives me these network configurations and still doesn\\u2019t work? \\n\\nHow are you all storing TAO? I wanna purchase on MEXC, but holding off until I can store it!  \\ud83d\\ude11 \\n\\nThanks in advance!!!\\n\\n=====\\n\\nhere is a manual way.\\nNetwork Name\\nTao Network\\n\\nRPC URL\\nhttp://rpc.testnet.tao.network\\n\\nChain ID\\n558\\n\\nCurrency Symbol\\nTAO", "createdAt": "2023-12-05T15:59:13+00:00", "dataType": "post", "title": "How do you add TAO to MetaMask?", "parentId": null}',
             content_size_bytes=775,
         ),
     ]
