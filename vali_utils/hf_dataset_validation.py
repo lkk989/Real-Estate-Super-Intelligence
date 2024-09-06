@@ -87,8 +87,9 @@ def select_random_rows_from_parquet(repo_id: str, num_rows: int = 10, buffer_siz
             df = df.drop(columns=[column])
 
     bt.logging.trace(df)
-    print(df['url'])
+
     return df
+
 
 async def main():
     """Main function to demonstrate the usage of the script."""
