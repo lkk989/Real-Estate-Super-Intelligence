@@ -382,3 +382,52 @@ curl -X GET "https://zillow-com1.p.rapidapi.com/property?zpid=70982473" \
 - **1 complete documentation guide** (500+ lines)
 
 Your Zillow validation system is now **production-ready** with enterprise-level testing and documentation! 🎉
+
+---
+
+## 🔄 **CRITICAL UPDATE: Field Subset Validation**
+
+### ⚠️ **Issue Discovered**: API Mismatch
+After reviewing your `scratchpad2.md`, we identified a critical mismatch:
+- **Miners use**: Property Extended Search API (~22 fields)  
+- **Validators use**: Individual Property API (100+ fields)
+
+This would cause **validation failures** due to field differences.
+
+### ✅ **Solution Implemented**: Subset Validation
+
+**New Implementation**:
+1. **Field Mapping System** (`scraping/zillow/field_mapping.py`):
+   - Maps 28 miner-available fields with validation strategies
+   - Defines field validation types: `exact`, `tolerance`, `ignore`, `compatible`
+   - Handles API field name differences
+
+2. **Subset Validation Logic** (updated `scraping/zillow/utils.py`):
+   - Only validates fields miners actually have access to
+   - Ignores fields only available in Individual Property API
+   - Uses appropriate tolerance for time-sensitive fields
+
+3. **Compatible Content Creation** (updated `scraping/zillow/rapid_zillow_scraper.py`):
+   - Validators fetch full property data but filter to miner-compatible subset
+   - Ensures fair comparison between miner and validator data
+
+### 📊 **Field Validation Strategy**:
+- **Critical Fields** (3): `zpid`, `address`, `property_type` - Must match exactly
+- **Stable Fields** (8): `bedrooms`, `bathrooms`, `living_area`, etc. - Exact match when present
+- **Time-Sensitive Fields** (4): `price` (5% tolerance), `zestimate` (10% tolerance), `days_on_zillow` (7 days)
+- **Volatile Fields** (6): `img_src`, `carousel_photos`, `price_change` - Ignored in validation
+- **Boolean/Flag Fields** (7): `has_image`, `has_video`, `is_fsba` - Exact match
+
+### 🚀 **Upgrade Path Created**: 
+**Complete 5-phase upgrade plan** in `docs/zillow_upgrade_plan.md`:
+- **Phase 1** ✅: Current subset validation (COMPLETED)
+- **Phase 2**: Enhanced monitoring and metrics (1-2 weeks)
+- **Phase 3**: Gradual field expansion (2-4 weeks)  
+- **Phase 4**: Full Individual Property API migration (4-8 weeks)
+- **Phase 5**: Advanced features and ML validation (8-12 weeks)
+
+### 🎯 **Current Status**: 
+**PRODUCTION READY** - Validation now works with existing miner data structure while providing a clear path for future enhancement.
+
+**Before**: Validation would fail due to field mismatches  
+**After**: Smart subset validation with future upgrade path
