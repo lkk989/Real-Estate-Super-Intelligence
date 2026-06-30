@@ -1,13 +1,6 @@
-> [!CAUTION]
-> ## This repository is no longer maintained.
-> **Development has moved to [resi-models](https://github.com/resi-labs-ai/resi-models).**
-> Please refer to the new repository for the latest code, issues, and documentation.
-
----
-
 <div align="center">
 
-# <img src="assets/resi-logo.png" alt="RESI Logo" width="23"> RESI - Real Estate Super Intelligence *(Archived)*
+# Real Estate Super Intelligence *(Archived)*
 
 
 </div>
@@ -21,36 +14,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Bittensor](https://img.shields.io/badge/Powered%20by-Bittensor-purple.svg)](https://bittensor.com)
 
-[Subnet Overview](#overview) • [For Miners](#for-miners) • [For Validators](#for-validators)
 
 </div>
 
 ---
 # Overview
 
-Subnet 46 (RESI) is a specialized real estate data collection network built by ResiLabs.ai. We're creating the world's largest open real estate database by adapting Subnet 13's proven decentralized data architecture for property-specific intelligence.
-
----
-### Three-Repository Architecture
-
-Our implementation consists of three specialized repositories:
-
-1. **[resi](https://github.com/resi-labs-ai/resi)** *(this repo)* - **Core Logic**
-   - Core miner and validator logic adapted for real estate data
-   - Property-specific validation mechanisms
-   - Real estate market-focused incentive structures
-
-2. **[resi-labs-api](https://github.com/resi-labs-ai/resi-labs-api)** - **S3 API Server**: Handles authentication and AWS storage access
-
-   - S3 authentication server for miners and validators
-   - AWS access token distribution system
-   - API endpoints for data access and validation
-
-3. **[prospector](https://github.com/resi-labs-ai/prospector)** - **Prospector System**: JSON-based incentive weighting for geographic prioritization
-
-   - JSON-based incentive weighting system (Real Estate Dynamic Desirability)
-   - Geographic prioritization with 7,572+ US zipcode coverage
-   - Zipcode-based market prioritization weighted by market size and value
+Specialized real estate data collection network built by ResiLabs.ai. We're creating the world's largest open real estate database by adapting Subnet 13's proven decentralized data architecture for property-specific intelligence.
 
 ---
 ### **For Miners:**
@@ -145,44 +115,3 @@ Unlike existing solutions, RESI:
 - **International markets**: Global property data collection networks
 - **Enterprise partnerships**: White-label solutions for large organizations
 - **Training marketplace**: Miners offer specialized AI training services using RESI data
-
----
-## Resi Labs Dashboard
-
-As you can see above, Resi Labs rewards diversity of data (storing 200 copies of the same data isn't exactly beneficial!)
-
-To help understand the current data on the Subnet, the Resi Labs team plans to host a dashboard [(Coming Soon)](https://sn46-dashboard.ResiLabs.ai/), showing the amount of each type of data (by DataEntityBucketId) on the Subnet. Miners will be strongly encouraged to use this dashboard to customize their [Miner Configuration](./docs/miner.md#configuring-the-miner), to maximize their rewards.
-
----
-# Terminology
-
-**DataEntity:** A single "item" of data collected by a Miner. Each DataEntity has a URI, that the Validators can use to retrieve the item from its DataSource.
-
-**DataEntityBucket:** A logical grouping of DataEntities, based on its DataEntityBucketId.
-
-**DataEntityBucketId:** The unique identifier for a DataEntityBucket. It contains the TimeBucket, DataSource, and DataLabel.
-
-**DataLabel:** A label associated with a DataEntity. Precisely what the label represents is unique to the DataSource. For example, for a Yahoo finance DataSource, the label is the stock ticker of the finance data.
-
-**DataSource:** A source from which Miners scrape data.
-
-**Miner Credibility**: A per-miner rating, based on how often they pass data validation checks. Used to heavily penalize Miner's who misrepresent their MinerIndex.
-
-**Miner Index**: A summary of how much and what types of data a Miner has. Specifically, it's a list of DataEntityBuckets.
-
----
-## Attribution & Technical Foundation
-
-**Subnet 46 (RESI) is built upon the proven architecture of [Subnet 13: Data Universe](https://github.com/macrocosm-os/data-universe) by Macrocosmos.com.**
-
-We extend our sincere gratitude to the Macrocosmos team, particularly [Arrmlet](https://github.com/Arrmlet) and [ewekazoo](https://github.com/ewekazoo), for creating the robust, scalable data collection and validation framework that serves as our foundation. Their pioneering work on decentralized data collection, consensus mechanisms, and anti-gaming protections has enabled us to focus on real estate specialization rather than rebuilding core infrastructure.
-
----
-### **Legal Disclaimer:**
-For those that may be concerned with the practice of scraping data please be assured that we have consulted with our legal team regarding the validity of this practice. The standing case law points to scraping of openly accessible data on the internet as **LEGAL**. In the event of manipulating logins or paywalls, this is where liability is a cause for concern. 
-
-The landmark [hiQ Labs v. LinkedIn](https://en.wikipedia.org/wiki/HiQ_Labs_v._LinkedIn) case (2019) established that scraping publicly available data is legal under U.S. law. While scraping may violate Terms of Service and result in IP blocking, it cannot result in legal action against users for collecting public information not behind paywalls or login requirements.
-
----
-## Contact and Support
-Feel free to reach out for any questions or support in the [RESI Subnet Channel](https://discord.com/channels/799672011265015819/1397618038894759956) in the Official Bittensor Discord Server.  Find us on [X/Twitter](https://x.com/resilabsai)
